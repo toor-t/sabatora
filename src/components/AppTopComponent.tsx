@@ -123,7 +123,7 @@ const styles = (theme: Theme) =>
         content: {
             flexGrow: 1,
             backgroundColor: theme.palette.background.default,
-            padding: theme.spacing.unit * /* 3 */ 2,
+            padding: theme.spacing(2),
             // marginLeft: -drawerWidth,
             transition: theme.transitions.create(['margin'], {
                 easing: theme.transitions.easing.sharp,
@@ -200,13 +200,13 @@ type AppTopComponentStates = {
 class AppTopComponent extends React.Component<
     AppTopComponentStateProps &
         AppTopComponentDispatchProps &
-        WithStyles<typeof styles> & { theme: Theme },
+        WithStyles<typeof styles, true>,
     AppTopComponentStates
 > {
     constructor(
         props: AppTopComponentStateProps &
             AppTopComponentDispatchProps &
-            WithStyles<typeof styles> & { theme: Theme }
+            WithStyles<typeof styles, true>
     ) {
         super(props);
         this.state = {
@@ -483,4 +483,6 @@ class AppTopComponent extends React.Component<
     }
 }
 
-export default withStyles(styles, { withTheme: true })(AppTopComponent);
+export default withStyles(styles, { withTheme: true })(AppTopComponent) as React.ComponentType<
+    AppTopComponentStateProps & AppTopComponentDispatchProps
+>;

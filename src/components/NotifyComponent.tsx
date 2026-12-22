@@ -24,7 +24,7 @@ import { TransitionProps } from '@material-ui/core/transitions/transition';
 const styles = (theme: Theme) =>
     createStyles({
         close: {
-            padding: theme.spacing.unit / 2
+            padding: theme.spacing(0.5)
         }
     });
 

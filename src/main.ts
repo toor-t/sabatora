@@ -2,7 +2,7 @@
  * main
  */
 
-import { app, BrowserWindow, Event } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import * as path from 'path';
 import * as url from 'url';
 import './db_main';
@@ -59,7 +59,6 @@ const createWindow = async () => {
         // backgroundColor: '#2e2c29',
         webPreferences: {
             nodeIntegration: true,
-            worldSafeExecuteJavaScript: true,
             contextIsolation: false
         }
     });
@@ -88,12 +87,12 @@ const createWindow = async () => {
         win = null;
     });
 
-    win.on('resize', (ev: Event) => {
+    win.on('resize', () => {
         if (win) {
             config.set('bounds', win.getBounds());
         }
     });
-    win.on('move', (ev: Event) => {
+    win.on('move', () => {
         if (win) {
             config.set('bounds', win.getBounds());
         }

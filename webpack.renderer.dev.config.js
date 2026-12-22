@@ -1,5 +1,4 @@
 const path = require('path');
-const webpack = require('webpack');
 const merge = require('webpack-merge');
 const spawn = require('child_process').spawn;
 
@@ -13,24 +12,22 @@ module.exports = merge.smart(baseConfig, {
 				test: /\.tsx?$/,
 				include: [path.resolve(__dirname, 'src')],
 				exclude: [path.resolve(__dirname, 'src', 'main.ts')],
-				loaders: ['react-hot-loader/webpack', 'awesome-typescript-loader']
+				use: ['react-hot-loader/webpack', 'ts-loader']
 			}
 		]
 	},
-	plugins: [new webpack.NamedModulesPlugin(), new webpack.HotModuleReplacementPlugin()],
 	devServer: {
+		host: '127.0.0.1',
 		port: 2003,
 		compress: true,
-		noInfo: true,
-		stats: 'errors-only',
-		inline: true,
+		client: { logging: 'error' },
 		hot: true,
 		headers: { 'Access-Control-Allow-Origin': '*' },
 		historyApiFallback: {
 			verbose: true,
 			disableDotRule: false
 		},
-		before() {
+		setupMiddlewares(middlewares) {
 			if (process.env.START_HOT) {
 				console.log('Starting main process');
 				spawn('npm', ['run', 'start-main-dev'], {
@@ -41,6 +38,7 @@ module.exports = merge.smart(baseConfig, {
 					.on('close', code => process.exit(code))
 					.on('error', spawnError => console.error(spawnError));
 			}
+			return middlewares;
 		}
 	}
 });
