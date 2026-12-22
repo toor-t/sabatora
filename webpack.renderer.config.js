@@ -25,15 +25,15 @@ module.exports = merge.smart(baseConfig, {
 					// path.resolve(__dirname, 'src', 'file_io_main.ts'),
 					// path.resolve(__dirname, 'src', 'print_main.ts'),
 				],
-				loader: 'awesome-typescript-loader'
+				loader: 'ts-loader'
 			},
 			{
 				test: /\.scss$/,
-				loaders: ['style-loader', 'css-loader', 'sass-loader']
+				use: ['style-loader', 'css-loader', 'sass-loader']
 			},
 			{
 				test: /\.css$/,
-				loaders: ['style-loader', 'css-loader']
+				use: ['style-loader', 'css-loader']
 			},
 			{
 				test: /\.(gif|png|jpe?g|svg)$/,

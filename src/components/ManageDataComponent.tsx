@@ -34,14 +34,14 @@ const styles = (theme: Theme) =>
             marginRight: 20
         },
         button: {
-            margin: theme.spacing.unit
+            margin: theme.spacing(1)
         },
         container: {
             display: 'inline',
             flexWrap: 'wrap'
         },
         input: {
-            margin: theme.spacing.unit
+            margin: theme.spacing(1)
         },
         flexbox: {
             display: 'flex',

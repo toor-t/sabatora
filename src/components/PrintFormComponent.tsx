@@ -51,7 +51,7 @@ const styles = (theme: Theme) =>
     createStyles({
         root: {
             width: '100%',
-            marginTop: theme.spacing.unit * 3,
+            marginTop: theme.spacing(3),
             overflowX: 'auto'
         },
         table: {
@@ -93,25 +93,25 @@ const PrintFormComponent: React.SFC<
     const tableHeadContents: JSX.Element = (
         <TableRow>
             {/* No */}
-            <TableCell padding="dense" numeric={true} style={{ width: 64 }}>
+            <TableCell size="small" align="right" style={{ width: 64 }}>
                 {Str.No}
             </TableCell>
             {/* Level */}
-            <TableCell padding="dense">{Str.Level_1}</TableCell>
-            <TableCell padding="dense">{Str.Level_2}</TableCell>
-            <TableCell padding="dense">{Str.Level_3}</TableCell>
+            <TableCell size="small">{Str.Level_1}</TableCell>
+            <TableCell size="small">{Str.Level_2}</TableCell>
+            <TableCell size="small">{Str.Level_3}</TableCell>
             {/* ItemName */}
-            <TableCell padding="dense">{Str.ItemName}</TableCell>
+            <TableCell size="small">{Str.ItemName}</TableCell>
             {/* UnitPrice */}
-            <TableCell padding="dense" numeric={true}>
+            <TableCell size="small" align="right">
                 {Str.UnitPrice}
             </TableCell>
             {/* Num */}
-            <TableCell padding="dense" numeric={true}>
+            <TableCell size="small" align="right">
                 {Str.Num}
             </TableCell>
             {/* Price */}
-            <TableCell padding="dense" numeric={true}>
+            <TableCell size="small" align="right">
                 {Str.Price}
             </TableCell>
         </TableRow>
@@ -132,11 +132,11 @@ const PrintFormComponent: React.SFC<
                     <TableCell />
                     <TableCell />
                     {/* Subtotal Label */}
-                    <TableCell padding="dense" numeric={true}>
+                    <TableCell size="small" align="right">
                         {row[SubtotalPriceRowKeys.labelSubtotalPrice]}
                     </TableCell>
                     {/* Subtotal Price */}
-                    <TableCell padding="dense" numeric={true}>
+                    <TableCell size="small" align="right">
                         {NumberFormatter(row[SubtotalPriceRowKeys.subtotalPrice])}
                     </TableCell>
                 </TableRow>
@@ -146,27 +146,27 @@ const PrintFormComponent: React.SFC<
             tableBodyContents.push(
                 <TableRow className={classes.row} key={row[BaseRowKeys.id]}>
                     {/* No */}
-                    <TableCell component="th" scope="row" padding="dense" numeric={true}>
+                    <TableCell component="th" scope="row" size="small" align="right">
                         {row[BaseRowKeys.id]}
                     </TableCell>
                     {/* Level 1 */}
-                    <TableCell padding="dense">{row[NormalRowKeys.level_1]}</TableCell>
+                    <TableCell size="small">{row[NormalRowKeys.level_1]}</TableCell>
                     {/* Level 2 */}
-                    <TableCell padding="dense">{row[NormalRowKeys.level_2]}</TableCell>
+                    <TableCell size="small">{row[NormalRowKeys.level_2]}</TableCell>
                     {/* Level 3 */}
-                    <TableCell padding="dense">{row[NormalRowKeys.level_3]}</TableCell>
+                    <TableCell size="small">{row[NormalRowKeys.level_3]}</TableCell>
                     {/* ItemName */}
-                    <TableCell padding="dense">{row[NormalRowKeys.itemName]}</TableCell>
+                    <TableCell size="small">{row[NormalRowKeys.itemName]}</TableCell>
                     {/* UnitPrice */}
-                    <TableCell padding="dense" numeric={true}>
+                    <TableCell size="small" align="right">
                         {NumberFormatter(row[NormalRowKeys.unitPrice])}
                     </TableCell>
                     {/* Num */}
-                    <TableCell padding="dense" numeric={true}>
+                    <TableCell size="small" align="right">
                         {NumberFormatter(row[NormalRowKeys.num])}
                     </TableCell>
                     {/* Price */}
-                    <TableCell padding="dense" numeric={true}>
+                    <TableCell size="small" align="right">
                         {NumberFormatter(row[NormalRowKeys.price])}
                     </TableCell>
                 </TableRow>
@@ -185,11 +185,11 @@ const PrintFormComponent: React.SFC<
             <TableCell />
             <TableCell />
             {/* TotalPrice label */}
-            <TableCell padding="dense" numeric={true}>
+            <TableCell size="small" align="right">
                 <Typography>{row[TotalPriceRowKeys.labelTotalPrice]}</Typography>
             </TableCell>
             {/* Total Price */}
-            <TableCell padding="dense" numeric={true}>
+            <TableCell size="small" align="right">
                 <Typography>{NumberFormatter(row[TotalPriceRowKeys.totalPrice])}</Typography>
             </TableCell>
         </TableRow>
