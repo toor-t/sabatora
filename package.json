@@ -139,7 +139,6 @@
 		"electron-store": "^2.0.0",
 		"immutability-helper": "^2.8.1",
 		"immutable": "^4.3.9",
-		"nedb": "^1.8.0",
 		"react": "^16.6.3",
 		"react-data-grid": "^5.0.5",
 		"react-data-grid-addons": "^5.0.5",
@@ -149,12 +148,32 @@
 		"redux": "^4.0.1",
 		"redux-thunk": "^2.3.0",
 		"typescript-fsa": "^3.0.0-beta-2",
-		"typescript-fsa-reducers": "^1.1.0"
+		"typescript-fsa-reducers": "^1.1.0",
+		"nedb": "^1.8.0"
 	},
 	"resolutions": {
-		"**/underscore": "^1.13.9"
+		"**/tar": "^8.0.2",
+		"**/node-gyp": "^13.2.0",
+		"**/braces": "^3.0.3",
+		"**/serialize-javascript": "^7.0.3",
+		"**/puppeteer-core/ws": "^8.21.0",
+		"**/puppeteer-core/tar-fs": "^2.1.4",
+		"**/underscore": "^1.13.9",
+		"**/micromatch": "^4.0.8"
 	},
 	"overrides": {
-		"underscore": "^1.13.9"
+		"tar": "^8.0.2",
+		"node-gyp": "^13.2.0",
+		"braces": "^3.0.3",
+		"serialize-javascript": "^7.0.3",
+		"puppeteer-core": {
+			"ws": "^8.21.0",
+			"tar-fs": "^2.1.4"
+		},
+		"underscore": "^1.13.9",
+		"micromatch": "^4.0.8"
+	},
+	"engines": {
+		"node": "^22.22.2 || ^24.15.0 || >=26.0.0"
 	}
 }
