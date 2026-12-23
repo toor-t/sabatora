@@ -197,20 +197,22 @@ const updateDb = (query: DataDoc, update: DataDoc): Promise<DataDoc[]> => {
                     break;
             }
         }
-        data_db.update<DataDoc, { returnUpdatedDocs: true; multi: true }>(
+        // multi は false のまま: 同じ名称の複数レコードがあっても
+        // 1 件だけ更新する従来の挙動を維持する。
+        data_db.update<DataDoc, { returnUpdatedDocs: true; multi: false }>(
             _query,
             update,
-            { returnUpdatedDocs: true, multi: true },
+            { returnUpdatedDocs: true, multi: false },
             (
                 err: Error | null,
                 numAffected: number,
-                docs: DataDoc[] | null,
+                doc: DataDoc | null,
                 upsert: boolean | null
             ) => {
                 if (err) {
                     reject(err);
                 } else {
-                    resolve(docs ?? []);
+                    resolve(doc ? [doc] : []);
                 }
             }
         );
@@ -367,93 +369,97 @@ const updateAutoCompleteOptions = (
                     break;
             }
         });
-        data_db.find(_query, _projection as DataDoc, (err, docs) => {
-            if (err) {
-                reject(err);
-            } else {
-                let projectionKeys = projection;
-                if (projectionKeys.length === 0) {
-                    projectionKeys = [
-                        /**
-                         * level
-                         */
-                        DataDocKeys.level_1,
-                        DataDocKeys.level_2,
-                        DataDocKeys.level_3,
-                        /**
-                         * itemName
-                         */
-                        DataDocKeys.itemName,
-                        /**
-                         * unitPrice
-                         */
-                        DataDocKeys.unitPrice
-                    ];
-                }
-                let autoCompleteOptions: autoCompleteOptionsType = {};
-                projectionKeys.map((currentKey, index, array) => {
-                    let result: string[] = [];
-                    switch (currentKey) {
-                        /**
-                         * level
-                         */
-                        case DataDocKeys.level_1:
-                        case DataDocKeys.level_2:
-                        case DataDocKeys.level_3:
-                        /**
-                         * itemName
-                         */
-                        case DataDocKeys.itemName:
-                            const newDocs: string[] = [];
-                            for (let i = 0; i < docs.length; i = i + 1) {
-                                const doc = docs[i];
-                                newDocs.push(doc[currentKey]);
-                            }
-                            result = Array.from(new Set(newDocs)).sort();
-
-                            break;
-
-                        /**
-                         * unitPrice
-                         */
-                        case DataDocKeys.unitPrice:
-                            if (docs.length !== 1) {
-                                // 複数候補がある場合は無視する
-                                return;
-                            }
-                            result = docs[0][currentKey].map(
-                                (value: any, index: any, array: any) => {
-                                    return value.toString();
+        data_db.find<DataDoc>(
+            _query,
+            _projection as DataDoc,
+            (err: Error | null, docs: DataDoc[]) => {
+                if (err) {
+                    reject(err);
+                } else {
+                    let projectionKeys = projection;
+                    if (projectionKeys.length === 0) {
+                        projectionKeys = [
+                            /**
+                             * level
+                             */
+                            DataDocKeys.level_1,
+                            DataDocKeys.level_2,
+                            DataDocKeys.level_3,
+                            /**
+                             * itemName
+                             */
+                            DataDocKeys.itemName,
+                            /**
+                             * unitPrice
+                             */
+                            DataDocKeys.unitPrice
+                        ];
+                    }
+                    let autoCompleteOptions: autoCompleteOptionsType = {};
+                    projectionKeys.map((currentKey, index, array) => {
+                        let result: string[] = [];
+                        switch (currentKey) {
+                            /**
+                             * level
+                             */
+                            case DataDocKeys.level_1:
+                            case DataDocKeys.level_2:
+                            case DataDocKeys.level_3:
+                            /**
+                             * itemName
+                             */
+                            case DataDocKeys.itemName:
+                                const newDocs: string[] = [];
+                                for (let i = 0; i < docs.length; i = i + 1) {
+                                    const doc = docs[i];
+                                    newDocs.push(doc[currentKey]);
                                 }
-                            );
+                                result = Array.from(new Set(newDocs)).sort();
 
-                            break;
+                                break;
 
-                        /**
-                         * _id
-                         */
-                        case DataDocKeys._id:
-                            // _id は無視
-                            break;
+                            /**
+                             * unitPrice
+                             */
+                            case DataDocKeys.unitPrice:
+                                if (docs.length !== 1) {
+                                    // 複数候補がある場合は無視する
+                                    return;
+                                }
+                                result = docs[0][currentKey].map(
+                                    (value: any, index: any, array: any) => {
+                                        return value.toString();
+                                    }
+                                );
 
-                        default:
-                            break;
-                    }
+                                break;
 
-                    const _options: { id: number; title: string }[] = [];
-                    for (let i = 0; i < result.length; i = i + 1) {
-                        _options.push({
-                            id: i,
-                            title: result[i]
+                            /**
+                             * _id
+                             */
+                            case DataDocKeys._id:
+                                // _id は無視
+                                break;
+
+                            default:
+                                break;
+                        }
+
+                        const _options: { id: number; title: string }[] = [];
+                        for (let i = 0; i < result.length; i = i + 1) {
+                            _options.push({
+                                id: i,
+                                title: result[i]
+                            });
+                        }
+                        autoCompleteOptions = Object.assign(autoCompleteOptions, {
+                            [currentKey]: _options
                         });
-                    }
-                    autoCompleteOptions = Object.assign(autoCompleteOptions, {
-                        [currentKey]: _options
                     });
-                });
-                resolve(autoCompleteOptions);
+                    resolve(autoCompleteOptions);
+                }
             }
-        });
+        );
     });
 };
 
