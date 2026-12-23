@@ -3,7 +3,7 @@
  */
 
 import { app, ipcMain, Event } from 'electron';
-import * as DataStore from 'nedb';
+import nedb from '@seald-io/nedb';
 
 import {
     DataDocKeys,
@@ -21,7 +21,7 @@ const userDataPath = app.getPath('userData');
 // const userDataPath = './db';
 console.log(`userDataPath=${userDataPath}`);
 
-const data_db: Nedb = new DataStore({
+const data_db: Nedb<DataDoc> = new Nedb<DataDoc>({
     filename: `${userDataPath}/data.db`, // TODO:  ファイル名
     autoload: true
     /*
@@ -30,9 +30,9 @@ const data_db: Nedb = new DataStore({
 	*/
 });
 // TODO: auto compaction
-data_db.persistence.setAutocompactionInterval(60000);
+data_db.setAutocompactionInterval(60000);
 
-const conf_db: Nedb = new DataStore({
+const conf_db: Nedb<ConfDoc> = new Nedb<ConfDoc>({
     filename: `${userDataPath}/conf.db`, // TODO: ファイル名
     autoload: true
 });
@@ -130,9 +130,10 @@ const queryDb = (query: DataDoc, projection: (keyof DataDoc)[] = []): Promise<Da
             [DataDocKeys.itemName]: 1
         };
         data_db
-            .find(_query, _projection as DataDoc)
+            .find<DataDoc>(_query)
+            .projection(_projection as DataDoc)
             .sort(_sortQuery)
-            .exec((err, docs: DataDoc[]) => {
+            .exec((err: Error | null, docs: DataDoc[]) => {
                 if (err) {
                     reject(err);
                 } else {
@@ -196,15 +197,20 @@ const updateDb = (query: DataDoc, update: DataDoc): Promise<DataDoc[]> => {
                     break;
             }
         }
-        data_db.update<DataDoc>(
+        data_db.update<DataDoc, { returnUpdatedDocs: true; multi: true }>(
             _query,
             update,
-            {},
-            (err: Error | null, numAffected: number, docs: DataDoc[], upsert: boolean) => {
+            { returnUpdatedDocs: true, multi: true },
+            (
+                err: Error | null,
+                numAffected: number,
+                docs: DataDoc[] | null,
+                upsert: boolean | null
+            ) => {
                 if (err) {
                     reject(err);
                 } else {
-                    resolve(docs);
+                    resolve(docs ?? []);
                 }
             }
         );
