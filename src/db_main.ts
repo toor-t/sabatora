@@ -21,7 +21,7 @@ const userDataPath = app.getPath('userData');
 // const userDataPath = './db';
 console.log(`userDataPath=${userDataPath}`);
 
-const data_db: Nedb<DataDoc> = new Nedb<DataDoc>({
+const data_db = new nedb<DataDoc>({
     filename: `${userDataPath}/data.db`, // TODO:  ファイル名
     autoload: true
     /*
@@ -32,7 +32,7 @@ const data_db: Nedb<DataDoc> = new Nedb<DataDoc>({
 // TODO: auto compaction
 data_db.setAutocompactionInterval(60000);
 
-const conf_db: Nedb<ConfDoc> = new Nedb<ConfDoc>({
+const conf_db = new nedb<ConfDoc>({
     filename: `${userDataPath}/conf.db`, // TODO: ファイル名
     autoload: true
 });
