@@ -1,13 +1,13 @@
 const path = require('path');
 const webpack = require('webpack');
-const merge = require('webpack-merge');
+const { merge } = require('webpack-merge');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 
 const baseConfig = require('./webpack.base.config');
 
 const TITLE = 'sabatora.';
 
-module.exports = merge.smart(baseConfig, {
+module.exports = merge(baseConfig, {
 	target: 'electron-renderer',
 	entry: {
 		app: './src/app.tsx'
@@ -37,7 +37,7 @@ module.exports = merge.smart(baseConfig, {
 			},
 			{
 				test: /\.(gif|png|jpe?g|svg)$/,
-				use: ['file-loader']
+				type: 'asset/resource'
 			},
 			// All output '.js' files will have any sourcemaps re-processed by 'source-map-loader'.
 			{

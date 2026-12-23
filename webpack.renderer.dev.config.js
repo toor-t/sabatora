@@ -1,21 +1,10 @@
 const path = require('path');
-const merge = require('webpack-merge');
+const { merge } = require('webpack-merge');
 const spawn = require('child_process').spawn;
 
 const baseConfig = require('./webpack.renderer.config');
 
-module.exports = merge.smart(baseConfig, {
-	entry: ['react-hot-loader/patch', './src/app.tsx'],
-	module: {
-		rules: [
-			{
-				test: /\.tsx?$/,
-				include: [path.resolve(__dirname, 'src')],
-				exclude: [path.resolve(__dirname, 'src', 'main.ts')],
-				use: ['react-hot-loader/webpack', 'ts-loader']
-			}
-		]
-	},
+module.exports = merge(baseConfig, {
 	devServer: {
 		host: '127.0.0.1',
 		port: 2003,
