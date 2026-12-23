@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const Datastore = require('nedb');
+const Datastore = require('@seald-io/nedb');
 const webpack = require('webpack');
 const rendererConfig = require('../webpack.renderer.config');
 
@@ -42,5 +42,5 @@ async function verifyImageOutput() {
 (async () => {
   await verifyDatabase();
   await verifyImageOutput();
-  console.log('NeDB と webpack の画像出力を確認しました。');
+  console.log('@seald-io/nedb と webpack の画像出力を確認しました。');
 })().catch(error => { console.error(error); process.exitCode = 1; });
