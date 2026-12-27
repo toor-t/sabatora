@@ -19,7 +19,7 @@
 		"test:e2e": "jest '(\\/test\\/e2e/).*'",
 		"pack": "yarn build && electron-builder --dir",
 		"dist": "yarn build && electron-builder",
-		"postinstall": "electron-builder install-app-deps"
+		"postinstall": "electron-builder install-app-deps && patch-package"
 	},
 	"lint-staged": {
 		"{src,test,mocks}/**/*.{js,ts,tsx,json,css,scss,md}": [
@@ -101,6 +101,7 @@
 		"husky": "^1.2.0",
 		"jest": "^30.4.2",
 		"lint-staged": "^16.4.0",
+		"patch-package": "^8.0.1",
 		"prettier": "^1.15.3",
 		"react-test-renderer": "^16.6.3",
 		"redux-devtools-extension": "^2.13.7",
@@ -170,7 +171,17 @@
 		"**/postcss-modules-local-by-default/postcss-selector-parser": "^7.2.1",
 		"**/postcss-modules-scope/postcss-selector-parser": "^7.2.1",
 		"**/devtools/uuid": "^11.1.1",
-		"**/@electron/get/got": "^11.8.5"
+		"**/@electron/get/got": "^11.8.5",
+		"**/semver": "^7.8.6",
+		"**/@babel/core/semver": "^6.3.2",
+		"**/@babel/helper-compilation-targets/semver": "^6.3.2",
+		"**/@electron/get/semver": "^6.3.2",
+		"**/app-builder-lib/semver": "^7.8.6",
+		"**/cross-spawn/semver": "^5.7.3",
+		"**/electron-devtools-installer/semver": "^5.7.3",
+		"**/tiny-async-pool/semver": "^5.7.3",
+		"**/tslint/semver": "^5.7.3",
+		"**/normalize-package-data/semver": "^5.7.3"
 	},
 	"overrides": {
 		"tar": "^8.0.2",
@@ -225,7 +236,36 @@
 			"uuid": "^11.1.1"
 		},
 		"@electron/get": {
-			"got": "^11.8.5"
+			"got": "^11.8.5",
+			"semver": "^6.3.2"
+		},
+		"semver": "^7.8.6",
+		"@babel/core": {
+			"semver": "^6.3.2"
+		},
+		"@babel/helper-compilation-targets": {
+			"semver": "^6.3.2"
+		},
+		"app-builder-lib": {
+			"semver": "^7.8.6",
+			"@electron/get": {
+				"semver": "^6.3.2"
+			}
+		},
+		"cross-spawn": {
+			"semver": "^5.7.3"
+		},
+		"electron-devtools-installer": {
+			"semver": "^5.7.3"
+		},
+		"tiny-async-pool": {
+			"semver": "^5.7.3"
+		},
+		"tslint": {
+			"semver": "^5.7.3"
+		},
+		"normalize-package-data": {
+			"semver": "^5.7.3"
 		}
 	},
 	"engines": {

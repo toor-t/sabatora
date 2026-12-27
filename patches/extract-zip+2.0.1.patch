@@ -1,0 +1,75 @@
+diff --git a/node_modules/extract-zip/index.js b/node_modules/extract-zip/index.js
+index 23384ea..207f9ee 100644
+--- a/node_modules/extract-zip/index.js
++++ b/node_modules/extract-zip/index.js
+@@ -50,9 +50,18 @@ class Extractor {
+           return
+         }
+ 
+-        const destDir = path.dirname(path.join(this.opts.dir, entry.fileName))
++        const dest = path.join(this.opts.dir, entry.fileName)
++        const destDir = path.dirname(dest)
+ 
+         try {
++          // Reject entries whose own path escapes the destination directory
++          // (GHSA-7pqw-9j4j-h8q3: containment was only checked for the parent
++          // directory, so a planted symlink + a regular file with the same
++          // name could write outside the destination).
++          if (!this.isWithinDestination(dest)) {
++            throw new Error(`Out of bound path "${dest}" found while processing file ${entry.fileName}`)
++          }
++
+           await fs.mkdir(destDir, { recursive: true })
+ 
+           const canonicalDestDir = await fs.realpath(destDir)
+@@ -87,6 +96,20 @@ class Extractor {
+ 
+     const dest = path.join(this.opts.dir, entry.fileName)
+ 
++    // Do not follow a symlink planted by an earlier entry in the same
++    // archive when writing a regular file (GHSA-7pqw-9j4j-h8q3). A
++    // pre-existing symlink in the destination is left untouched.
++    if (!this.isSymlinkEntry(entry)) {
++      try {
++        const existing = await fs.lstat(dest)
++        if (existing.isSymbolicLink()) {
++          throw new Error(`Refusing to write through symlink "${dest}" found while processing file ${entry.fileName}`)
++        }
++      } catch (err) {
++        if (err.code !== 'ENOENT') throw err
++      }
++    }
++
+     // convert external file attr int into a fs stat mode int
+     const mode = (entry.externalFileAttributes >> 16) & 0xFFFF
+     // check if it's a symlink or dir (using stat mode constants)
+@@ -126,6 +149,12 @@ class Extractor {
+ 
+     if (symlink) {
+       const link = await getStream(readStream)
++      // Reject symlink targets that escape the destination directory
++      // (GHSA-jmr9-qjv8-65gv). Absolute targets are always rejected; a
++      // relative target must resolve inside the destination.
++      if (path.isAbsolute(link) || !this.isWithinDestination(path.resolve(path.dirname(dest), link))) {
++        throw new Error(`Out of bound symlink target "${link}" found while processing file ${entry.fileName}`)
++      }
+       debug('creating symlink', link, dest)
+       await fs.symlink(link, dest)
+     } else {
+@@ -158,6 +187,16 @@ class Extractor {
+ 
+     return mode
+   }
++
++  isSymlinkEntry (entry) {
++    const mode = (entry.externalFileAttributes >> 16) & 0xFFFF
++    return (mode & 61440) === 40960
++  }
++
++  isWithinDestination (dest) {
++    const relative = path.relative(this.opts.dir, dest)
++    return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative))
++  }
+ }
+ 
+ module.exports = async function (zipPath, opts) {
