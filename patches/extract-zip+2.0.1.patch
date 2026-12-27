@@ -1,0 +1,187 @@
+diff --git a/node_modules/extract-zip/index.js b/node_modules/extract-zip/index.js
+index 23384ea..a3eab9c 100644
+--- a/node_modules/extract-zip/index.js
++++ b/node_modules/extract-zip/index.js
+@@ -14,6 +14,11 @@ class Extractor {
+   constructor (zipPath, opts) {
+     this.zipPath = zipPath
+     this.opts = opts
++    // Symlinks created so far, as [linkPath, target]. Their targets are
++    // revalidated once the archive is fully extracted: a target that
++    // pointed through a missing component at creation time may be
++    // invalidated by a later entry planting a symlink at that component.
++    this.createdSymlinks = []
+   }
+ 
+   async extract () {
+@@ -29,11 +34,17 @@ class Extractor {
+       })
+       this.zipfile.readEntry()
+ 
+-      this.zipfile.on('close', () => {
+-        if (!this.canceled) {
+-          debug('zip extraction complete')
+-          resolve()
++      this.zipfile.on('close', async () => {
++        if (this.canceled) return
++        try {
++          await this.validateCreatedSymlinks()
++        } catch (err) {
++          this.canceled = true
++          reject(err)
++          return
+         }
++        debug('zip extraction complete')
++        resolve()
+       })
+ 
+       this.zipfile.on('entry', async entry => {
+@@ -50,9 +61,18 @@ class Extractor {
+           return
+         }
+ 
+-        const destDir = path.dirname(path.join(this.opts.dir, entry.fileName))
++        const dest = path.join(this.opts.dir, entry.fileName)
++        const destDir = path.dirname(dest)
+ 
+         try {
++          // Reject entries whose own path escapes the destination directory
++          // (GHSA-7pqw-9j4j-h8q3: containment was only checked for the parent
++          // directory, so a planted symlink + a regular file with the same
++          // name could write outside the destination).
++          if (!this.isWithinDestination(dest)) {
++            throw new Error(`Out of bound path "${dest}" found while processing file ${entry.fileName}`)
++          }
++
+           await fs.mkdir(destDir, { recursive: true })
+ 
+           const canonicalDestDir = await fs.realpath(destDir)
+@@ -87,6 +107,20 @@ class Extractor {
+ 
+     const dest = path.join(this.opts.dir, entry.fileName)
+ 
++    // Do not follow a symlink planted by an earlier entry in the same
++    // archive when writing a regular file (GHSA-7pqw-9j4j-h8q3). A
++    // pre-existing symlink in the destination is left untouched.
++    if (!this.isSymlinkEntry(entry)) {
++      try {
++        const existing = await fs.lstat(dest)
++        if (existing.isSymbolicLink()) {
++          throw new Error(`Refusing to write through symlink "${dest}" found while processing file ${entry.fileName}`)
++        }
++      } catch (err) {
++        if (err.code !== 'ENOENT') throw err
++      }
++    }
++
+     // convert external file attr int into a fs stat mode int
+     const mode = (entry.externalFileAttributes >> 16) & 0xFFFF
+     // check if it's a symlink or dir (using stat mode constants)
+@@ -126,8 +160,19 @@ class Extractor {
+ 
+     if (symlink) {
+       const link = await getStream(readStream)
++      // Reject symlink targets that escape the destination directory
++      // (GHSA-jmr9-qjv8-65gv). Absolute targets are always rejected; a
++      // relative target must resolve inside the destination. Resolve the
++      // target through the filesystem so that symlink components planted
++      // by earlier entries are followed, not just lexically collapsed
++      // (`path.resolve` alone would miss chains such as
++      // `dir/root -> ..` followed by `escape -> dir/root/../outside`).
++      if (path.isAbsolute(link) || !(await this.isWithinDestinationResolved(path.dirname(dest), link))) {
++        throw new Error(`Out of bound symlink target "${link}" found while processing file ${entry.fileName}`)
++      }
+       debug('creating symlink', link, dest)
+       await fs.symlink(link, dest)
++      this.createdSymlinks.push([dest, link])
+     } else {
+       await pipeline(readStream, createWriteStream(dest, { mode: procMode }))
+     }
+@@ -158,6 +203,87 @@ class Extractor {
+ 
+     return mode
+   }
++
++  // Re-check every symlink created from this archive against the
++  // completed extraction tree. An entry created while its target's
++  // path was still missing was checked only lexically; a later entry
++  // may have planted a symlink at that missing component, turning an
++  // in-bounds target into one that escapes the destination.
++  async validateCreatedSymlinks () {
++    for (const [dest, link] of this.createdSymlinks) {
++      if (path.isAbsolute(link)) {
++        throw new Error(`Out of bound symlink target "${link}" found while processing file ${path.relative(this.opts.dir, dest)}`)
++      }
++      if (!(await this.isWithinDestinationResolved(path.dirname(dest), link))) {
++        throw new Error(`Out of bound symlink target "${link}" found while processing file ${path.relative(this.opts.dir, dest)}`)
++      }
++    }
++  }
++
++  isSymlinkEntry (entry) {
++    const mode = (entry.externalFileAttributes >> 16) & 0xFFFF
++    return (mode & 61440) === 40960
++  }
++
++  isWithinDestination (dest) {
++    const relative = path.relative(this.opts.dir, dest)
++    return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative))
++  }
++
++  // Resolve `target` relative to `baseDir` following every existing
++  // symlink component, then check that the result stays inside the
++  // destination. The target is walked component by component instead of
++  // using `path.resolve`, which would collapse `..` lexically before
++  // any symlink is followed (a chain such as `dir/root -> ..` followed
++  // by `escape -> dir/root/../outside` would then look in-bounds).
++  // `baseDir` itself is canonicalized first: the link's parent may
++  // already be a symlink (e.g. `alias -> .` followed by
++  // `alias/escape -> ../outside`), in which case the filesystem
++  // follows it before the target's first component is seen.
++  // Dangling components (paths that do not exist yet) cannot be
++  // symlinks, so the remaining components are folded lexically onto
++  // the missing component itself.
++  async isWithinDestinationResolved (baseDir, target) {
++    const resolved = await this.resolveSymlinks(baseDir, target)
++    return this.isWithinDestination(resolved)
++  }
++
++  async resolveSymlinks (baseDir, target) {
++    const stack = target.split(path.sep).filter(part => part !== '')
++    let current = await fs.realpath(baseDir)
++    let hops = 0
++    while (stack.length > 0) {
++      const part = stack.shift()
++      if (part === '.') continue
++      if (part === '..') {
++        // `current` is always canonical here, so going up is safe.
++        current = path.dirname(current)
++        continue
++      }
++      const candidate = path.join(current, part)
++      let stats
++      try {
++        stats = await fs.lstat(candidate)
++      } catch (err) {
++        if (err.code !== 'ENOENT') throw err
++        current = path.join(candidate, ...stack)
++        break
++      }
++      if (stats.isSymbolicLink()) {
++        if (++hops > 40) {
++          throw new Error(`Too many levels of symbolic links while resolving "${target}"`)
++        }
++        const linkTarget = await fs.readlink(candidate)
++        if (path.isAbsolute(linkTarget)) {
++          current = path.parse(linkTarget).root
++        }
++        stack.unshift(...linkTarget.split(path.sep).filter(part => part !== ''))
++      } else {
++        current = candidate
++      }
++    }
++    return current
++  }
+ }
+ 
+ module.exports = async function (zipPath, opts) {
