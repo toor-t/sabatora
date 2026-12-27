@@ -97,6 +97,7 @@ function makeTempDir(): string {
 }
 
 const FILE = 0o100644;
+const DIR = 0o040755;
 const SYMLINK = 0o120777;
 
 describe('patched extract-zip', () => {
@@ -189,5 +190,56 @@ describe('patched extract-zip', () => {
             /Out of bound symlink target/
         );
         expect(fs.existsSync(path.join(workDir, 'outside.txt'))).toBe(false);
+    });
+
+    it('rejects a symlink created under a symlinked parent directory', async () => {
+        // `alias -> .` resolves inside the destination, but the filesystem
+        // follows `alias` before `..` is applied, so `alias/escape ->
+        // ../outside` points beside the destination. The parent must be
+        // canonicalized before the target is walked.
+        const zipPath = path.join(workDir, 'alias.zip');
+        await createZip(zipPath, [
+            { fileName: 'alias', data: '.', mode: SYMLINK },
+            { fileName: 'alias/escape', data: '../outside', mode: SYMLINK }
+        ]);
+
+        const dest = path.join(workDir, 'out');
+        await expect(extract(zipPath, { dir: dest })).rejects.toThrow(/Out of bound symlink target/);
+        expect(fs.existsSync(path.join(workDir, 'outside'))).toBe(false);
+    });
+
+    it('revalidates symlinks after later entries plant a symlink in their path', async () => {
+        // `escape` is created while `dir/root` is still missing, so the
+        // initial check folds it lexically and accepts it. The later
+        // `dir/root -> ..` entry then makes the completed `escape`
+        // resolve beside the destination.
+        const zipPath = path.join(workDir, 'deferred.zip');
+        await createZip(zipPath, [
+            { fileName: 'dir/', data: '', mode: DIR },
+            { fileName: 'escape', data: 'dir/root/../outside', mode: SYMLINK },
+            { fileName: 'dir/root', data: '..', mode: SYMLINK }
+        ]);
+
+        const dest = path.join(workDir, 'out');
+        await expect(extract(zipPath, { dir: dest })).rejects.toThrow(/Out of bound symlink target/);
+        expect(fs.existsSync(path.join(workDir, 'outside'))).toBe(false);
+    });
+
+    it('allows an in-bounds dangling target containing ..', async () => {
+        // `future` does not exist when `forward` is created; the missing
+        // component must be kept in the lexical remainder so that
+        // `future/../file` is evaluated as `file` inside the destination.
+        const zipPath = path.join(workDir, 'forward.zip');
+        await createZip(zipPath, [
+            { fileName: 'forward', data: 'future/../file', mode: SYMLINK },
+            { fileName: 'future/', data: '', mode: DIR },
+            { fileName: 'file', data: 'content', mode: FILE }
+        ]);
+
+        const dest = path.join(workDir, 'out');
+        await extract(zipPath, { dir: dest });
+
+        expect(fs.readlinkSync(path.join(dest, 'forward'))).toBe('future/../file');
+        expect(fs.readFileSync(path.join(dest, 'file'), 'utf8')).toBe('content');
     });
 });
